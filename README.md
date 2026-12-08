@@ -105,10 +105,10 @@ cisco-risport query --no-ext                                  # use SelectCmDevi
 ### cti — Query CTI device/line/provider status
 
 ```bash
-cisco-risport cti                                             # all CTI providers
+cisco-risport cti                                             # all CTI providers (SelectAppBy AppId, any)
 cisco-risport cti --class Device --status Open                # open CTI devices
 cisco-risport cti --class Line                                # CTI lines
-cisco-risport cti --select-by AppID --item "Cisco CTIManager" # by application
+cisco-risport cti --select-by UserId --item jtapiuser         # providers opened by an application user
 ```
 
 | Option                  | Description                                            | Default  |
@@ -116,8 +116,8 @@ cisco-risport cti --select-by AppID --item "Cisco CTIManager" # by application
 | `--class <class>`       | Provider, Device, Line                                 | Provider |
 | `--status <status>`     | Open, Closed, Any                                      | Any      |
 | `--node <name>`         | Filter to a specific CUCM node                         |          |
-| `--select-by <field>`   | AppName, AppID, UserID                                 |          |
-| `--item <value>`        | Application name/ID or user ID to filter on            |          |
+| `--select-by <field>`   | AppId, UserId, AppIPV4Address, AppIPV6Address           | AppId    |
+| `--item <value>`        | App ID, user ID or IP to filter on (comma-separated)   |          |
 | `--device-name <name>`  | Device name filter (comma-separated for multiple)      |          |
 | `--dir-number <number>` | Directory number filter (comma-separated for multiple) |          |
 | `--max <n>`             | Maximum results                                        | 1000     |

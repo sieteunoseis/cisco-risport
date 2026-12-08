@@ -2,6 +2,26 @@ const { resolveConfig } = require("../utils/connection.js");
 const { printResult, printError } = require("../utils/output.js");
 const audit = require("../utils/audit.js");
 
+// RisPort70 SelectAppBy values are case-sensitive; anything else (including "") makes CUCM
+// answer HTTP 500 with the bare SOAP fault "unknown".
+const SELECT_APP_BY = {
+  appid: "AppId",
+  userid: "UserId",
+  appipv4address: "AppIPV4Address",
+  appipv6address: "AppIPV6Address",
+};
+
+function normalizeSelectAppBy(value) {
+  if (value === undefined || value === null || value === "") return "AppId";
+  const match = SELECT_APP_BY[String(value).toLowerCase()];
+  if (!match) {
+    throw new Error(
+      `Invalid --select-by "${value}". Use one of: ${Object.values(SELECT_APP_BY).join(", ")}.`
+    );
+  }
+  return match;
+}
+
 function flattenCtiResults(results) {
   if (!results || (typeof results === "string" && results === "")) return [];
   const nodes = Array.isArray(results) ? results : [results];
@@ -23,8 +43,8 @@ function registerCommand(program) {
     .option("--class <class>", "Provider|Device|Line", "Provider")
     .option("--status <status>", "Open|Closed|Any", "Any")
     .option("--node <name>", "filter to a specific CUCM node")
-    .option("--select-by <field>", "AppName|AppID|UserID", "")
-    .option("--item <value>", "application name/ID or user ID to filter on")
+    .option("--select-by <field>", "AppId|UserId|AppIPV4Address|AppIPV6Address", "AppId")
+    .option("--item <value>", "app ID, user ID or IP to filter on (comma-separated for multiple)")
     .option("--device-name <name>", "device name filter (comma-separated for multiple)")
     .option("--dir-number <number>", "directory number filter (comma-separated for multiple)")
     .option("--max <n>", "maximum results", "1000")
@@ -32,6 +52,7 @@ function registerCommand(program) {
       const start = Date.now();
       try {
         const globalOpts = cmd.optsWithGlobals();
+        const selectAppBy = normalizeSelectAppBy(cmdOpts.selectBy);
         const connConfig = resolveConfig(globalOpts);
         if (connConfig.insecure) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
@@ -47,7 +68,7 @@ function registerCommand(program) {
           cmdOpts.class,
           cmdOpts.status,
           cmdOpts.node || "",
-          cmdOpts.selectBy || "",
+          selectAppBy,
           appItems.length === 1 ? appItems[0] : appItems,
           devNames.length === 1 ? devNames[0] : devNames,
           dirNumbers.length === 1 ? dirNumbers[0] : dirNumbers
@@ -77,3 +98,4 @@ function registerCommand(program) {
 
 module.exports = registerCommand;
 module.exports.flattenCtiResults = flattenCtiResults;
+module.exports.normalizeSelectAppBy = normalizeSelectAppBy;

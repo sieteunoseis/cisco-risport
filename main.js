@@ -15,6 +15,21 @@ function extractFaultString(fault) {
   return String(fault.faultcode || "Unknown SOAP fault");
 }
 
+/**
+ * CUCM answers an invalid selectCtiItem request with the bare fault "unknown":
+ * say what was asked and what usually causes it instead of repeating it.
+ */
+function ctiFaultMessage(faultStr, status, selectAppBy) {
+  if (faultStr && !/^\s*(unknown|unknown soap fault)\s*$/i.test(faultStr)) {
+    return faultStr;
+  }
+  return (
+    `RisPort selectCtiItem failed (HTTP ${status}): CUCM returned SOAP fault "unknown" without detail. ` +
+    `Check the selection criteria: SelectAppBy is case-sensitive and must be AppId, UserId, ` +
+    `AppIPV4Address or AppIPV6Address (got "${selectAppBy}").`
+  );
+}
+
 class RisPortError extends Error {
   constructor(message, status, code) {
     super(message);
@@ -667,8 +682,9 @@ class risPortService {
 
         if (!response.ok) {
           throw new RisPortError(
-            extractFaultString(output?.Body?.Fault) ||
-              `HTTP ${response.status} ${http.STATUS_CODES[response.status]}`,
+            output?.Body?.Fault
+              ? ctiFaultMessage(extractFaultString(output.Body.Fault), response.status, selectAppBy)
+              : `HTTP ${response.status} ${http.STATUS_CODES[response.status]}`,
             response.status,
             http.STATUS_CODES[response.status],
           );
@@ -691,7 +707,11 @@ class risPortService {
 
         // Catch any other SOAP faults in 200 responses
         if (output?.Body?.Fault) {
-          throw new RisPortError(ctiFaultStr, 500, "SOAPFault");
+          throw new RisPortError(
+            ctiFaultMessage(ctiFaultStr, response.status, selectAppBy),
+            500,
+            "SOAPFault",
+          );
         }
 
         if (output?.Body?.selectCtiItemResponse?.selectCtiItemReturn) {
@@ -831,3 +851,4 @@ const parseXml = (xmlPart) => {
 
 risPortService.RisPortError = RisPortError;
 module.exports = risPortService;
+module.exports.ctiFaultMessage = ctiFaultMessage;

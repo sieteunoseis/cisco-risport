@@ -68,10 +68,10 @@ Options: `--class`, `--status`, `--model`, `--select-by`, `--item`, `--protocol`
 ### cti — Query CTI device/line/provider status
 
 ```bash
-cisco-risport cti                                             # all CTI providers
+cisco-risport cti                                             # all CTI providers (SelectAppBy AppId, any)
 cisco-risport cti --class Device --status Open                # open CTI devices
 cisco-risport cti --class Line                                # CTI lines
-cisco-risport cti --select-by AppID --item "Cisco CTIManager" # by application
+cisco-risport cti --select-by UserId --item jtapiuser         # providers opened by an application user
 cisco-risport cti --device-name SEP001122334455               # by device name
 cisco-risport cti --dir-number 1001                           # by directory number
 ```
