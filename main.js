@@ -241,6 +241,18 @@ class risPortService {
       stateInfo = stateInfo || "";
     }
 
+    // Default omitted criteria. util.format renders undefined as the literal
+    // string "undefined", which CUCM rejects with an "unknown" SOAP fault.
+    soapAction = soapAction || "SelectCmDeviceExt";
+    maxReturnedDevices = maxReturnedDevices || 1000;
+    deviceclass = deviceclass || "Any";
+    status = status || "Any";
+    node = node || "";
+    selectBy = selectBy || "Name";
+    selectItem = selectItem ?? "";
+    protocol = protocol || "Any";
+    downloadStatus = downloadStatus || "Any";
+
     try {
       let options = this._cloneOptions();
       let host = this._HOST;
